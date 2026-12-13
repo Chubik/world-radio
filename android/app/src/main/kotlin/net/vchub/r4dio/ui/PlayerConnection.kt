@@ -14,9 +14,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import net.vchub.r4dio.CMD_SHUFFLE
 import net.vchub.r4dio.PlaybackService
 
-/** splits the packed artist string ("SA · MP3 · 128k") into country and codec. */
-internal fun parseArtist(artist: String?): Pair<String?, String?> {
-    val parts = artist?.split("·")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+/** splits the packed technical line ("SA · MP3 · 128k") into country and codec. */
+internal fun parseTechLine(techLine: String?): Pair<String?, String?> {
+    val parts = techLine?.split("·")?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
     val country = parts.getOrNull(0)
     val codec = parts.getOrNull(1)
     return country to codec
@@ -101,10 +101,13 @@ class PlayerConnection(
         _state.value = _state.value.copy(isPlaying = isPlaying)
     }
 
-    internal fun onMetadata(station: String, artist: String) {
-        val (country, codec) = parseArtist(artist)
+    /** the session's title is the song only while it differs from the station:
+     *  a station with no song carries its own name there. */
+    internal fun onMetadata(station: String, title: String, techLine: String) {
+        val (country, codec) = parseTechLine(techLine)
         _state.value = _state.value.copy(
             stationName = station,
+            nowPlaying = if (title == station) "" else title,
             country = country.orEmpty(),
             codec = codec.orEmpty(),
         )
@@ -133,7 +136,8 @@ fun mediaControllerConnector(
             override fun onMediaMetadataChanged(m: androidx.media3.common.MediaMetadata) =
                 conn().onMetadata(
                     (m.station ?: m.title)?.toString().orEmpty(),
-                    m.artist?.toString().orEmpty(),
+                    m.title?.toString().orEmpty(),
+                    m.description?.toString().orEmpty(),
                 )
         })
         onReady(object : ControllerHandle {

@@ -20,6 +20,8 @@ import net.vchub.r4dio.EXTRA_UUID
  */
 data class UiState(
     val stationName: String = "",
+    /** the song the stream names, empty when it names none. */
+    val nowPlaying: String = "",
     /** empty when nothing is playing; needed to star or block what is. */
     val stationUuid: String = "",
     val country: String = "",

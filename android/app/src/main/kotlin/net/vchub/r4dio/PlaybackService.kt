@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -106,6 +107,8 @@ class PlaybackService : MediaSessionService() {
     private val topUpInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
     private val conditions by lazy { TopUpConditions(this) }
     @Volatile private var current: Station? = null
+    // the song the stream last named, "" when it names none. main thread only.
+    private var song: String = ""
     private val health = HealthTracker()
     @Volatile private var mirrorSeq: Long = 0
     @Volatile private var applyingMirror: Boolean = false
@@ -234,6 +237,17 @@ class PlaybackService : MediaSessionService() {
                     current?.let { st -> scope.launch { favStore.unhideDead(st.uuid) } }
                 }
                 refreshWidget(current, isPlaying)
+            }
+
+            // the stream repeats its title in every icy block, so only a change
+            // may reach the session. metadata without an icy entry says nothing
+            // about the song and must not clear it.
+            override fun onMetadata(metadata: androidx.media3.common.Metadata) {
+                val icy = (0 until metadata.length())
+                    .map { metadata[it] }
+                    .filterIsInstance<IcyInfo>()
+                    .firstOrNull() ?: return
+                publishSong(songFromStreamTitle(icy.title))
             }
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -879,30 +893,55 @@ class PlaybackService : MediaSessionService() {
         toast.show(toastText(pick.name, pick.country))
     }
 
+    /** the technical line rides in the description whether or not a song holds
+     *  the artist slot, so a screen can always read country and codec. */
+    private fun mediaItemFor(station: Station, song: String): MediaItem {
+        val techLine = listOf(station.country, station.codec, "${station.bitrate}k")
+            .filter { it.isNotBlank() && it != "0k" }
+            .joinToString(" · ")
+        val text = sessionText(station.name, techLine, song)
+        val metadata = MediaMetadata.Builder()
+            .setTitle(text.title)
+            .setArtist(text.artist)
+            .setStation(station.name)
+            .setDescription(techLine)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setArtworkData(artwork, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+            .build()
+        return MediaItem.Builder()
+            .setMediaId(station.uuid)
+            .setUri(station.url)
+            .setMediaMetadata(metadata)
+            .build()
+    }
+
+    /** swaps the playing item for one that differs only in metadata, which the
+     *  player applies in place: the stream is not reopened. */
+    private fun publishSong(next: String) {
+        if (next == song) {
+            return
+        }
+        val player = exo ?: return
+        val station = current ?: return
+        if (player.mediaItemCount == 0) {
+            return
+        }
+        song = next
+        player.replaceMediaItem(0, mediaItemFor(station, next))
+    }
+
     private fun playPick(pick: Station) {
         val player = exo ?: return
         // announced before `current` moves on, since the previous station is
         // what decides whether this is a change worth showing at all.
         announceStation(pick)
         current = pick
+        // cleared with the station, so the old song never shows under the new name.
+        song = ""
         refreshWidget(pick, true)
         Log.i("r4dio", "playing ${pick.name} — ${pick.url}")
-        val subtitle = listOf(pick.country, pick.codec, "${pick.bitrate}k")
-            .filter { it.isNotBlank() && it != "0k" }
-            .joinToString(" · ")
-        val metadata = MediaMetadata.Builder()
-            .setTitle(pick.name)
-            .setArtist(subtitle)
-            .setStation(pick.name)
-            .setIsBrowsable(false)
-            .setIsPlayable(true)
-            .setArtworkData(artwork, MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-            .build()
-        val item = MediaItem.Builder()
-            .setMediaId(pick.uuid)
-            .setUri(pick.url)
-            .setMediaMetadata(metadata)
-            .build()
+        val item = mediaItemFor(pick, song)
         val started = runCatching {
             player.setMediaItem(item)
             player.prepare()

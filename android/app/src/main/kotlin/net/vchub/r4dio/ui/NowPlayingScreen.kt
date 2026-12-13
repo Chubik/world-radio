@@ -100,6 +100,18 @@ fun NowPlayingScreen(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 28.dp),
             )
+            if (state.nowPlaying.isNotBlank()) {
+                Text(
+                    text = state.nowPlaying,
+                    color = Color(c.fg),
+                    fontSize = 15.sp,
+                    fontFamily = MonoFamily,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
             val meta = nowPlayingMeta(state.country, state.codec)
             if (meta.isNotEmpty()) {
                 Text(

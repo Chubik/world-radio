@@ -119,6 +119,7 @@ private fun Stage(
     ) {
         Kicker(state.isPlaying)
         StationName(state.stationName)
+        SongLine(state.nowPlaying)
         ContextLine(state)
         PillRow(state, onClearFilter, keepAwake, overlayOn, onKeepAwake, onOverlay)
         // the hero needs room to be the eyes-free target it exists to be. in
@@ -209,6 +210,23 @@ private fun StationName(name: String) {
         fontFamily = MonoFamily,
         letterSpacing = (-0.01).em,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+    )
+}
+
+@Composable
+private fun SongLine(song: String) {
+    if (song.isBlank()) {
+        return
+    }
+    val c = R4dioTokens.colors
+    Text(
+        text = song,
+        color = Color(c.fg),
+        fontSize = 15.sp,
+        fontFamily = MonoFamily,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
     )
