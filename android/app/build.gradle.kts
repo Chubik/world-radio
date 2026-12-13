@@ -12,8 +12,8 @@ android {
         applicationId = "net.vchub.r4dio"
         minSdk = 26
         targetSdk = 37
-        versionCode = 9
-        versionName = "1.4.5"
+        versionCode = 12215
+        versionName = "1.22.15"
     }
 
     compileOptions {
