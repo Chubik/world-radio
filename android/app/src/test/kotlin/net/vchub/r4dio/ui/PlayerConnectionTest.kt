@@ -164,4 +164,54 @@ class PlayerConnectionTest {
     fun an_argument_command_before_connect_is_dropped_not_thrown() {
         PlayerConnection { }.send(CMD_PLAY_UUID, Bundle().apply { putString(ARG_UUID, "abc") })
     }
+
+    private val tech = "UA · MP3 · 128k"
+
+    @Test
+    fun a_song_arrives_beside_the_station_not_over_it() {
+        val conn = PlayerConnection { }
+        conn.onMetadata(station = "RadiumFM Kyiv", title = "RadiumFM Kyiv", techLine = tech)
+        conn.onMetadata(station = "RadiumFM Kyiv", title = "Океан Ельзи - Обійми", techLine = tech)
+        val s = conn.state.value
+        assertEquals("RadiumFM Kyiv", s.stationName)
+        assertEquals("Океан Ельзи - Обійми", s.nowPlaying)
+        assertEquals("UA", s.country)
+        assertEquals("MP3", s.codec)
+    }
+
+    @Test
+    fun the_next_song_replaces_the_previous_one() {
+        val conn = PlayerConnection { }
+        conn.onMetadata("RadiumFM Kyiv", "First", tech)
+        conn.onMetadata("RadiumFM Kyiv", "Second", tech)
+        assertEquals("Second", conn.state.value.nowPlaying)
+    }
+
+    // the old song must never sit under the new station's name
+    @Test
+    fun a_station_change_clears_the_song() {
+        val conn = PlayerConnection { }
+        conn.onMetadata("RadiumFM Kyiv", "First", tech)
+        conn.onMetadata("Radio Trek", "Radio Trek", "PL · AAC")
+        val s = conn.state.value
+        assertEquals("Radio Trek", s.stationName)
+        assertEquals("", s.nowPlaying)
+    }
+
+    @Test
+    fun a_station_without_a_song_shows_none() {
+        val conn = PlayerConnection { }
+        conn.onMetadata("Radio Trek", "", tech)
+        assertEquals("", conn.state.value.nowPlaying)
+        assertEquals("Radio Trek", conn.state.value.stationName)
+    }
+
+    // extras and metadata are separate channels: a count update must not drop the song
+    @Test
+    fun an_extras_update_keeps_the_song() {
+        val conn = PlayerConnection { }
+        conn.onMetadata("RadiumFM Kyiv", "First", tech)
+        conn.onExtras(Bundle().apply { putInt(EXTRA_CATALOG_SIZE, 5) })
+        assertEquals("First", conn.state.value.nowPlaying)
+    }
 }
