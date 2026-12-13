@@ -160,6 +160,9 @@ jobs:
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           cmdline-tools-version: latest
+          # the action's default list still names `tools`, which the sdk
+          # repository no longer carries, and sdkmanager fails on it.
+          packages: platform-tools
 
       - name: install sdk packages
         run: |
