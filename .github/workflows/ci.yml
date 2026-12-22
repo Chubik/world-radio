@@ -167,7 +167,7 @@ jobs:
       - name: install sdk packages
         run: |
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0"
+          sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
 
       # the release key must come from the secrets. a debug key is regenerated
       # per machine, so every build would carry a different signature and
