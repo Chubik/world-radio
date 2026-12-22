@@ -6,7 +6,12 @@ plugins {
 
 android {
     namespace = "net.vchub.r4dio"
-    compileSdk = 37
+    // compose 1.13 refuses to build against anything older than 37.1.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "net.vchub.r4dio"
@@ -88,26 +93,25 @@ tasks.withType<Test>().configureEach {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.16.0")
-    implementation("androidx.activity:activity:1.10.1")
-    implementation("androidx.media3:media3-exoplayer:1.6.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.6.1")
-    implementation("androidx.media3:media3-session:1.6.1")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.1")
-    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("androidx.core:core-ktx:1.20.0")
+    implementation("androidx.activity:activity:1.13.1")
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.2")
+    implementation("androidx.media3:media3-session:1.11.2")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
-    implementation(platform("androidx.compose:compose-bom:2025.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.activity:activity-compose:1.10.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
-    // 4.14.1 caps at sdk 35; this project targets sdk 37 (needs 4.17-beta-1, the
-    // first robolectric release with sdk 37 support).
-    testImplementation("org.robolectric:robolectric:4.17-beta-1")
+    testImplementation("com.squareup.okhttp3:mockwebserver:5.5.1")
+    // sdk 37 support starts at robolectric 4.17.
+    testImplementation("org.robolectric:robolectric:4.18.1")
 }

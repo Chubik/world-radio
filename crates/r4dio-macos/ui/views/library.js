@@ -72,9 +72,11 @@ export function mountLibrary(host, { head, count, segrow, statebar, search, onPl
     paint();
     try {
       if (segment === "favourites") {
-        rows = await invoke("favourites");
+        rows = narrow(await invoke("favourites"));
       } else if (segment === "history") {
-        rows = await invoke("history");
+        // history keeps its own order — most recent first is the whole point of
+        // it — so it is filtered but never re-sorted.
+        rows = narrow(await invoke("history"), { keepOrder: true });
       } else {
         // an empty search is not an empty list: "All" means the catalogue, and
         // it opens showing it. the backend caps a page at 200 rows, so asking
@@ -149,13 +151,10 @@ export function mountLibrary(host, { head, count, segrow, statebar, search, onPl
     // every filter in one row, active and inactive alike: the design's rule is
     // that nothing narrowing the list may hide behind a panel.
     statebar.replaceChildren();
-    if (segment !== "all") {
-      statebar.appendChild(
-        el("span", "chip on", segment === "favourites" ? "★ favourites only" : "recently played")
-      );
-      return;
-    }
 
+    // the segment is already shown, selected, in the row above — repeating it
+    // here as an unclickable chip said nothing new and, worse, returned early:
+    // favourites and history got no genre, codec, bitrate or sort at all.
     statebar.appendChild(el("span", "lbl", "FILTERS"));
 
     // a chip is either a value the user set, which can be cleared, or the word
@@ -179,6 +178,7 @@ export function mountLibrary(host, { head, count, segrow, statebar, search, onPl
 
     // sort is not a filter — it narrows nothing — but it belongs on the same row
     // because it is the other thing that decides what the list shows first.
+    // history is the exception: its order is the recency that gives it meaning.
     const label = SORTS.find(([key]) => key === sort)?.[1] ?? "A-Z";
     const sorter = el("span", `chip${sort === "name" ? " off" : " on"}`, `Sort: ${label}`);
     sorter.title = "Cycle how the list is ordered";
@@ -188,7 +188,7 @@ export function mountLibrary(host, { head, count, segrow, statebar, search, onPl
       at = 0;
       load();
     });
-    statebar.appendChild(sorter);
+    if (segment !== "history") statebar.appendChild(sorter);
 
     if (hasFilter() || isSearchable(term)) {
       const clear = el("span", "clearall", "Clear all");
@@ -261,6 +261,34 @@ export function mountLibrary(host, { head, count, segrow, statebar, search, onPl
       return el("span", "sig buffering", "⏳ buffering");
     }
     return signalCell(row);
+  }
+
+  /// kbps for a row, tolerating the catalogue's bits-per-second outliers.
+  function kbpsOf(row) {
+    const rate = Number(row.bitrate) || 0;
+    return rate >= 10000 ? Math.round(rate / 1000) : rate;
+  }
+
+  /// favourites and history arrive as plain lists — the backend takes no genre,
+  /// codec or sort for them the way `search` does. applying the same chips here
+  /// keeps the row honest: a chip that draws but does nothing is worse than none.
+  function narrow(list, { keepOrder = false } = {}) {
+    const q = term.trim().toLowerCase();
+    const out = (list ?? []).filter((row) => {
+      if (filters.genre && (row.genre ?? "").toLowerCase() !== filters.genre.toLowerCase()) return false;
+      if (filters.codec && (row.codec ?? "").toUpperCase() !== filters.codec.toUpperCase()) return false;
+      if (filters.bitrateMin && kbpsOf(row) < filters.bitrateMin) return false;
+      if (q && !(row.name ?? "").toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (keepOrder) return out;
+    const by = {
+      name: (a, b) => (a.name ?? "").localeCompare(b.name ?? ""),
+      bitrate: (a, b) => kbpsOf(b) - kbpsOf(a),
+      country: (a, b) => (a.country ?? "").localeCompare(b.country ?? ""),
+      popular: (a, b) => (Number(b.votes) || 0) - (Number(a.votes) || 0),
+    }[sort];
+    return by ? out.sort(by) : out;
   }
 
   function codecLabel(row) {
