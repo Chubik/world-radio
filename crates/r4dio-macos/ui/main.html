@@ -58,15 +58,17 @@
 
         <div class="listpanel">
           <div class="listtop">
-            <div class="search">
-              <span class="cursor">▌</span>
-              <input id="search" type="search" placeholder="search every station by name…" />
+            <div class="findrow">
+              <div class="search">
+                <span class="cursor">▌</span>
+                <input id="search" type="search" placeholder="search every station by name…" />
+              </div>
+              <div class="segrow" id="segrow">
+                <span data-seg="all">All</span>
+                <span data-seg="favourites">Favourites</span>
+                <span data-seg="history">History</span>
+              </div>
               <span class="resultcount" id="count"></span>
-            </div>
-            <div class="segrow" id="segrow">
-              <span data-seg="all">All</span>
-              <span data-seg="favourites">Favourites</span>
-              <span data-seg="history">History</span>
             </div>
             <div class="statebar" id="statebar"></div>
           </div>

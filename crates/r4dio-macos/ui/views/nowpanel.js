@@ -168,12 +168,13 @@ export function mountNowPanel({ onChanged }) {
     retryBtn.classList.toggle("off", idle);
     info.classList.toggle("off", idle);
 
-    // the header line: the state, and the wall clock the design puts beside it.
+    // the header line: the playback state. no wall clock — the menu bar already
+    // has one, and the row is worth more as space than as a second copy.
     clock.replaceChildren();
     const cdot = document.createElement("span");
     cdot.className = `dot${idle ? " idle" : ""}${s.phase === "error" ? " err" : ""}`;
     cdot.textContent = "●";
-    clock.append(cdot, ` ${s.retries > 0 ? "RETRYING" : label.text} · ${wallClock()}`);
+    clock.append(cdot, ` ${s.retries > 0 ? "RETRYING" : label.text}`);
 
     scopeLine.replaceChildren();
     if (s.next) {
@@ -284,11 +285,6 @@ export function mountNowPanel({ onChanged }) {
     setTimeout(() => paint(), 6000);
   }
 
-  function wallClock() {
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-  }
 
   function uptimeLabel(seconds) {
     if (seconds < 60) return `${seconds}s`;
